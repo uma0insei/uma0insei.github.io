@@ -3,39 +3,296 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wallform - サポート / Support</title>
+<title>Wallform - クライミングのフォーム分析 / Climbing Form Analysis</title>
+<meta name="description" content="Wallform は、クライミングの動画から骨格を解析する iPhone アプリです。フォームスコア、3Dビュー、ゴースト比較で登りを見返せます。Wallform analyzes your pose from climbing videos on your iPhone.">
+<meta property="og:title" content="Wallform - クライミングのフォーム分析">
+<meta property="og:description" content="撮るだけで、登りがデータになる。Turn every climb into data.">
+<meta property="og:image" content="https://uma0insei.github.io/wallform/media/hero.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0e0e14">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
-         max-width: 720px; margin: 0 auto; padding: 32px 16px 48px; line-height: 1.7; color: #1f2933; background: #fff; }
-  header { display: flex; align-items: center; gap: 16px; }
-  header img { width: 72px; height: 72px; border-radius: 16px; }
-  h1 { margin: 0; font-size: 1.8em; }
-  h2 { font-size: 1.15em; margin-top: 1.8em; }
-  hr { margin: 3em 0; border: none; border-top: 1px solid #ddd; }
-  a { color: #d4621a; }
+  :root {
+    --bg: #0e0e14; --bg2: #16161f; --card: #1c1c27; --line: #2a2a38;
+    --text: #f2f2f7; --sub: #a9a9b8; --orange: #f07a2b; --purple: #7a4cf0; --green: #3ddc84;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.7;
+         font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  a { color: var(--orange); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  /* 言語の切り替え: body の data-lang と一致しない方を隠す */
+  body[data-lang="ja"] [lang="en"], body[data-lang="en"] [lang="ja"] { display: none !important; }
+
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(14,14,20,.85);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+  nav img { width: 30px; height: 30px; border-radius: 7px; }
+  nav .name { font-weight: 700; font-size: 1.05em; }
+  nav .spacer { flex: 1; }
+  .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .langs button { background: none; border: 0; color: var(--sub); padding: 4px 12px; font: inherit; font-size: .85em; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: var(--card); color: var(--text); }
+
+  /* ヒーロー */
+  .hero { padding: 56px 0 40px; background: radial-gradient(1000px 500px at 80% 0%, rgba(122,76,240,.22), transparent 60%),
+                                           radial-gradient(800px 400px at 0% 30%, rgba(240,122,43,.16), transparent 60%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; }
+  .hero .icon { width: 88px; height: 88px; border-radius: 20px; box-shadow: 0 8px 30px rgba(240,122,43,.35); }
+  .hero h1 { font-size: clamp(2em, 5vw, 3.1em); line-height: 1.25; margin: 20px 0 12px; letter-spacing: .01em; }
+  .hero p.lead { color: var(--sub); font-size: 1.1em; margin: 0 0 28px; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; background: var(--text); color: #000;
+         text-decoration: none; font-weight: 700; padding: 13px 22px; border-radius: 14px; }
+  .cta svg { width: 22px; height: 22px; }
+  .cta.soon { background: var(--card); color: var(--sub); border: 1px solid var(--line); pointer-events: none; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .badges span { font-size: .85em; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+
+  .phone { border-radius: 30px; overflow: hidden; background: #000; border: 6px solid #22222e;
+           box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .phone video, .phone img { display: block; width: 100%; max-width: 100%; height: auto; }
+  .hero .wrap > *, .feature > *, .privacy .wrap > * { min-width: 0; }
+  .hero .media { position: relative; }
+  .hero .phone { border-radius: 24px; }
+  .hero .labels { display: grid; grid-template-columns: 1fr 1fr; text-align: center; color: var(--sub); font-size: .9em; margin-top: 10px; }
+
+  section { padding: 64px 0; }
+  section h2 { font-size: clamp(1.5em, 3.5vw, 2em); margin: 0 0 8px; }
+  section .intro { color: var(--sub); margin: 0 0 36px; }
+
+  /* 機能: 動画と説明を交互に */
+  .feature { display: grid; grid-template-columns: 300px 1fr; gap: 48px; align-items: center; margin-bottom: 64px; }
+  .feature:nth-of-type(even) { grid-template-columns: 1fr 300px; }
+  .feature:nth-of-type(even) .media { order: 2; }
+  .feature .tag { color: var(--orange); font-weight: 700; font-size: .85em; letter-spacing: .08em; }
+  .feature h3 { font-size: 1.5em; margin: 6px 0 10px; }
+  .feature p { color: var(--sub); margin: 0; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .card .em { font-size: 1.6em; }
+  .card h4 { margin: 8px 0 6px; font-size: 1.05em; }
+  .card p { margin: 0; color: var(--sub); font-size: .93em; }
+
+  .privacy { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .privacy .wrap { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+  .privacy .lock { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center;
+                   background: rgba(61,220,132,.12); color: var(--green); font-size: 2.2em; }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .steps .card { position: relative; padding-top: 50px; }
+  .steps .card::before { counter-increment: s; content: counter(s); position: absolute; top: 16px; left: 22px;
+                         width: 26px; height: 26px; border-radius: 50%; background: var(--purple); color: #fff;
+                         font-weight: 700; font-size: .85em; display: grid; place-items: center; }
+
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--sub); margin: 10px 0 0; }
+
+  .contact { text-align: center; }
+  .contact .mail { display: inline-block; margin-top: 8px; font-size: 1.1em; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--sub); font-size: .88em; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+
+  @media (max-width: 760px) {
+    .hero .wrap, .feature, .feature:nth-of-type(even), .privacy .wrap { grid-template-columns: 1fr; }
+    .feature:nth-of-type(even) .media { order: 0; }
+    .feature .media { max-width: 280px; margin: 0 auto; }
+    .hero { padding-top: 32px; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    .feature { gap: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
-<body>
-<header><img src="icon.png" alt="Wallform"><h1>Wallform</h1></header>
+<body data-lang="ja">
 
-<section lang="ja">
-<p>クライミングの動画から、骨格（姿勢）を解析するアプリです。撮影しながら解析したり、フォームスコアや3Dビューで動きを見返したりできます。解析はすべて端末の中で行い、動画を外部に送ることはありません。</p>
-<h2>お問い合わせ</h2>
-<p>不具合のご報告やご質問は、次のメールアドレスまでお願いします。</p>
-<p><a href="mailto:uma0insei@gmail.com">uma0insei@gmail.com</a></p>
-<h2>プライバシーポリシー</h2>
-<p><a href="privacy-policy.html">プライバシーポリシー</a></p>
+<nav>
+  <div class="wrap">
+    <img src="icon.png" alt="">
+    <span class="name">Wallform</span>
+    <span class="spacer"></span>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-set-lang="ja" aria-pressed="true">日本語</button>
+      <button type="button" data-set-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <img class="icon" src="icon.png" alt="Wallform">
+      <h1><span lang="ja">撮るだけで、<br>登りがデータになる。</span><span lang="en">Turn every climb<br>into data.</span></h1>
+      <p class="lead">
+        <span lang="ja">クライミングの動画から骨格を解析する iPhone アプリ。外岩でもジムでも、フォームスコアや3Dで自分の登りを見返せます。</span>
+        <span lang="en">An iPhone app that analyzes your pose from climbing videos. On real rock or in the gym, review your climbs with a Form Score and in 3D.</span>
+      </p>
+      <a class="cta" id="appstore" href="#">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.52zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.07 1.96-.49 2.56-1.21z"/></svg>
+        <span class="cta-text"><span lang="ja">App Store で無料ダウンロード</span><span lang="en">Download free on the App Store</span></span>
+      </a>
+      <div class="badges">
+        <span lang="ja">無料</span><span lang="en">Free</span>
+        <span lang="ja">アカウント登録なし</span><span lang="en">No account</span>
+        <span lang="ja">解析はすべて端末の中</span><span lang="en">100% on-device</span>
+      </div>
+    </div>
+    <div class="media">
+      <div class="phone">
+        <video src="media/hero.mp4" poster="media/hero.jpg" autoplay muted loop playsinline aria-label="骨格の追跡と3Dビュー"></video>
+      </div>
+      <div class="labels">
+        <span><span lang="ja">骨格の追跡</span><span lang="en">Pose tracking</span></span>
+        <span><span lang="ja">3Dビュー</span><span lang="en">3D view</span></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2><span lang="ja">できること</span><span lang="en">Features</span></h2>
+    <p class="intro"><span lang="ja">動画を選ぶか、撮るだけ。あとはアプリが解析します。</span><span lang="en">Pick a video or record one. The app does the rest.</span></p>
+
+    <div class="feature">
+      <div class="media"><div class="phone"><video src="media/pose.mp4" poster="media/pose.jpg" autoplay muted loop playsinline></video></div></div>
+      <div>
+        <div class="tag">POSE</div>
+        <h3><span lang="ja">骨格の解析</span><span lang="en">Pose analysis</span></h3>
+        <p><span lang="ja">動画の中のクライマーの骨格を検出して、再生に重ねて表示します。肘や膝の角度、横から見た壁との距離も確認できます。「撮影 &amp; 解析」なら、撮っている最中から骨格が表示されます。</span>
+           <span lang="en">Detects the climber's skeleton and draws it over the video. Check elbow and knee angles and your distance from the wall in a side view. With Record &amp; Analyze, the skeleton appears while you film.</span></p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="media"><div class="phone"><video src="media/3d.mp4" poster="media/3d.jpg" autoplay muted loop playsinline></video></div></div>
+      <div>
+        <div class="tag">3D</div>
+        <h3><span lang="ja">3Dビュー</span><span lang="en">3D view</span></h3>
+        <p><span lang="ja">壁と体を3Dで再現。指で回しながら、正面からは分からない体の位置を確かめられます。外岩でもジムでも使えます。</span>
+           <span lang="en">Rebuilds the wall and your body in 3D. Rotate it with your finger to see body positions you can't see from the front, on real rock or in the gym.</span></p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="media"><div class="phone"><video src="media/score.mp4" poster="media/score.jpg" autoplay muted loop playsinline></video></div></div>
+      <div>
+        <div class="tag">FORM SCORE</div>
+        <h3><span lang="ja">フォームスコア</span><span lang="en">Form Score</span></h3>
+        <p><span lang="ja">腕・腰・足の使い方から、壁に体を寄せて登れているかをスコアにします。腰の回旋やハイフットなどのテクニックを見つけ、直すところと良かったところを場面ごとに教えてくれます。</span>
+           <span lang="en">Scores how well you keep your body close to the wall, based on your arms, hips and feet. It spots techniques like hip turns and high steps, and points out what to fix and what went well, scene by scene.</span></p>
+      </div>
+    </div>
+
+    <div class="feature">
+      <div class="media"><div class="phone"><video src="media/ghost.mp4" poster="media/ghost.jpg" autoplay muted loop playsinline></video></div></div>
+      <div>
+        <div class="tag">GHOST</div>
+        <h3><span lang="ja">ゴースト比較</span><span lang="en">Ghost comparison</span></h3>
+        <p><span lang="ja">解析した登りは記録として保存されます。前回の自分と並べて再生し、どこが変わったかを比べられます。</span>
+           <span lang="en">Every analyzed climb is saved. Play it next to a previous attempt and see what changed.</span></p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="em">🎥</div><h4><span lang="ja">撮影しながら解析</span><span lang="en">Analyze while you record</span></h4><p><span lang="ja">撮り終えたらすぐに再生して振り返れます。</span><span lang="en">Play it back the moment you stop recording.</span></p></div>
+      <div class="card"><div class="em">💾</div><h4><span lang="ja">骨格つきの動画を保存</span><span lang="en">Save with the skeleton</span></h4><p><span lang="ja">写真ライブラリに保存して、仲間と共有できます。</span><span lang="en">Save to Photos and share with friends.</span></p></div>
+      <div class="card"><div class="em">🐢</div><h4><span lang="ja">スロー・ループ再生</span><span lang="en">Slow motion and loops</span></h4><p><span lang="ja">気になる場面だけを、ゆっくり繰り返し見られます。</span><span lang="en">Replay just the part you care about, slowly.</span></p></div>
+    </div>
+  </div>
 </section>
 
-<hr>
-
-<section lang="en">
-<p>Wallform analyzes your pose (skeleton) from climbing videos. Analyze while you record, then review your movement with the Form Score and the 3D view. All analysis runs on your device, and your videos are never sent anywhere.</p>
-<h2>Contact</h2>
-<p>For bug reports and questions, please email:</p>
-<p><a href="mailto:uma0insei@gmail.com">uma0insei@gmail.com</a></p>
-<h2>Privacy Policy</h2>
-<p><a href="privacy-policy.html#en">Privacy Policy</a></p>
+<section class="privacy">
+  <div class="wrap">
+    <div class="lock" aria-hidden="true">🔒</div>
+    <div>
+      <h2><span lang="ja">解析はすべて iPhone の中で</span><span lang="en">Everything stays on your iPhone</span></h2>
+      <p style="color:var(--sub);margin:0">
+        <span lang="ja">動画も解析結果も、外部のサーバーに送ることはありません。アカウント登録、広告、アクセス解析もありません。</span>
+        <span lang="en">Your videos and results are never sent to any server. No account, no ads, no analytics.</span>
+        <a href="privacy-policy.html" data-href-en="privacy-policy.html#en"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy Policy</span></a>
+      </p>
+    </div>
+  </div>
 </section>
+
+<section id="howto">
+  <div class="wrap">
+    <h2><span lang="ja">きれいに解析するための撮り方</span><span lang="en">Tips for the best results</span></h2>
+    <p class="intro"><span lang="ja">撮り方を少し工夫するだけで、骨格や3Dの精度が上がります。</span><span lang="en">A few filming tips make the skeleton and 3D more accurate.</span></p>
+    <div class="steps">
+      <div class="card"><h4><span lang="ja">縦向きで、壁と全身を入れる</span><span lang="en">Portrait, whole body and wall</span></h4><p><span lang="ja">手足の先まで画面に入るように撮ります。</span><span lang="en">Keep your hands and feet in the frame.</span></p></div>
+      <div class="card"><h4><span lang="ja">壁の正面から撮る</span><span lang="en">Film from the front</span></h4><p><span lang="ja">真横や斜めからだと、3Dの形がゆがみやすくなります。</span><span lang="en">Side or steep angles can distort the 3D view.</span></p></div>
+      <div class="card"><h4><span lang="ja">カメラを動かさない</span><span lang="en">Keep the camera still</span></h4><p><span lang="ja">三脚や台に置いて、固定して撮るのがおすすめです。</span><span lang="en">A tripod or a steady surface works best.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2><span lang="ja">よくある質問</span><span lang="en">FAQ</span></h2>
+    <details><summary><span lang="ja">無料で使えますか？</span><span lang="en">Is it free?</span></summary>
+      <p><span lang="ja">はい、無料です。アカウントの登録もいりません。</span><span lang="en">Yes. It's free and needs no account.</span></p></details>
+    <details><summary><span lang="ja">クライミング以外の動画でも解析できますか？</span><span lang="en">Does it work with non-climbing videos?</span></summary>
+      <p><span lang="ja">人が1人写っていて全身が見えていれば解析できます。フォームスコアはクライミング向けです。</span><span lang="en">Any video with one person whose whole body is visible can be analyzed. The Form Score is designed for climbing.</span></p></details>
+    <details><summary><span lang="ja">最初の解析だけ時間がかかります</span><span lang="en">The first analysis takes longer</span></summary>
+      <p><span lang="ja">インストール後の最初の1回は、端末の中で解析モデルを準備するため、15〜20秒ほど長くかかります。2回目からはすぐに始まります。</span><span lang="en">After installing, the first analysis takes about 15–20 seconds longer while the on-device models are prepared. Later analyses start right away.</span></p></details>
+    <details><summary><span lang="ja">3Dビューの形がゆがみます</span><span lang="en">The 3D view looks distorted</span></summary>
+      <p><span lang="ja">壁に対して横や斜めから撮った動画、カメラが動いている動画では、ゆがみやすくなります。壁の正面から、カメラを固定して撮ってみてください。</span><span lang="en">Videos filmed from the side, at an angle, or with a moving camera can look distorted. Try filming from the front with the camera fixed.</span></p></details>
+    <details><summary><span lang="ja">動画はどこかに送られますか？</span><span lang="en">Are my videos uploaded?</span></summary>
+      <p><span lang="ja">いいえ。解析はすべて iPhone の中で行い、動画や結果を外部に送ることはありません。</span><span lang="en">No. All analysis happens on your iPhone, and nothing is sent anywhere.</span></p></details>
+  </div>
+</section>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <h2><span lang="ja">お問い合わせ</span><span lang="en">Contact</span></h2>
+    <p style="color:var(--sub);margin:0"><span lang="ja">不具合のご報告、ご質問、ほしい機能のご要望は、こちらまでお願いします。</span><span lang="en">For bug reports, questions and feature requests, please email:</span></p>
+    <a class="mail" href="mailto:uma0insei@gmail.com">uma0insei@gmail.com</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 uma0insei</span>
+    <a href="privacy-policy.html" data-href-en="privacy-policy.html#en"><span lang="ja">プライバシーポリシー</span><span lang="en">Privacy Policy</span></a>
+  </div>
+</footer>
+
+<script>
+  // App Store に公開されたら、ここにアプリのページの URL を入れる（例: https://apps.apple.com/app/id1234567890）。
+  // 空のあいだは「近日公開」と表示する。
+  const APP_STORE_URL = "";
+
+  const cta = document.getElementById("appstore");
+  if (APP_STORE_URL) {
+    cta.href = APP_STORE_URL;
+  } else {
+    cta.classList.add("soon");
+    cta.removeAttribute("href");
+    cta.querySelector(".cta-text").innerHTML =
+      '<span lang="ja">App Store で近日公開</span><span lang="en">Coming soon to the App Store</span>';
+  }
+
+  function setLang(lang) {
+    document.body.dataset.lang = lang;
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-set-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)));
+    document.querySelectorAll("[data-href-en]").forEach(a => {
+      if (!a.dataset.hrefJa) a.dataset.hrefJa = a.getAttribute("href");
+      a.setAttribute("href", lang === "en" ? a.dataset.hrefEn : a.dataset.hrefJa);
+    });
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+  }
+  document.querySelectorAll("[data-set-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.setLang)));
+  let saved = null; try { saved = localStorage.getItem("lang"); } catch (e) {}
+  const q = new URLSearchParams(location.search).get("lang");
+  setLang(q || saved || ((navigator.language || "ja").startsWith("ja") ? "ja" : "en"));
+</script>
 </body>
 </html>
